@@ -106,7 +106,9 @@ python3 -m http.server 8000 # app op http://localhost:8000 (moet via http, niet 
 Na een wijziging aan geometrie: eerst `npm test`, pas daarna eventueel visueel kijken.
 
 ## Hosten
-Statisch: GitHub Pages, Netlify, Cloudflare Pages … De map zoals ze is uploaden.
+Live op **https://samski7.github.io/laadstation-maker/** (GitHub Pages, bron = branch `gh-pages`).
+Een wijziging live zetten: committen op `main`, dan `git push origin main main:gh-pages`.
+Elders statisch hosten (Netlify, Cloudflare Pages …) kan ook: de map uploaden zoals ze is.
 In een **Claude-artifact** werkt het ook: downloads lopen dan via de `downloads`-capability en de
 AI-opzoeking via `sample` (zie `export.js → saveFile` en `ai.js`). In een artifact kan de app
 `api.anthropic.com` niet rechtstreeks bereiken; daar wordt automatisch `sample` gebruikt.
