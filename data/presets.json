@@ -1,0 +1,52 @@
+{
+  "presets": [
+    {
+      "id": "hardloper",
+      "name": "Hardloper: gsm, oortjes, horloge, looplamp",
+      "state": {
+        "global": { "layout": "compact", "printer": "bambu-a1", "bed": [256, 256] },
+        "items": [
+          { "uid": "p1", "deviceId": "oneplus-nord-3", "case": "rugged" },
+          { "uid": "p2", "deviceId": "jbl-live-beam-4" },
+          { "uid": "p3", "deviceId": "garmin-forerunner-965" },
+          { "uid": "p4", "deviceId": "kiprun-runlight-900-v2-battery" }
+        ]
+      }
+    },
+    {
+      "id": "apple",
+      "name": "Apple-set: iPhone, AirPods, Watch",
+      "state": {
+        "global": { "layout": "compact", "printer": "bambu-a1", "bed": [256, 256] },
+        "items": [
+          { "uid": "a1", "deviceId": "apple-iphone-16-pro", "case": "thin" },
+          { "uid": "a2", "deviceId": "apple-airpods-pro-2" },
+          { "uid": "a3", "deviceId": "apple-watch-s10-46" }
+        ]
+      }
+    },
+    {
+      "id": "samsung",
+      "name": "Samsung-set: Galaxy, Buds, Watch",
+      "state": {
+        "global": { "layout": "compact", "printer": "ender-3", "bed": [220, 220] },
+        "items": [
+          { "uid": "s1", "deviceId": "samsung-galaxy-s25", "case": "normal" },
+          { "uid": "s2", "deviceId": "samsung-galaxy-buds3-pro" },
+          { "uid": "s3", "deviceId": "samsung-galaxy-watch7-44" }
+        ]
+      }
+    },
+    {
+      "id": "duo",
+      "name": "Twee gsm's naast elkaar",
+      "state": {
+        "global": { "layout": "row", "printer": "bambu-a1", "bed": [256, 256] },
+        "items": [
+          { "uid": "d1", "deviceId": "google-pixel-9", "case": "normal" },
+          { "uid": "d2", "deviceId": "samsung-galaxy-a55", "case": "normal" }
+        ]
+      }
+    }
+  ]
+}

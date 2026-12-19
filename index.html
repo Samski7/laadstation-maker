@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laadstation Maker</title>
+<meta name="claude:search" content="Webapp om een 3D-printbaar laadstation op maat te ontwerpen voor je eigen gsm, oortjes, smartwatch en andere toestellen. Je kiest toestellen uit een database of voert eigen maten in, past houders en printerinstellingen aan, ziet het resultaat live in 3D met een animatie waarin de toestellen in hun houder schuiven, en downloadt een 3MF- of STL-bestand voor je 3D-printer. Een parametrische configurator, vergelijkbaar met een online CAD-tool voor docks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <h1>Laadstation Maker</h1>
+  <p>Kies je toestellen, bekijk het in 3D, download het bestand voor je printer.</p>
+</header>
+
+<main class="app">
+  <aside class="side" id="side">
+    <section>
+      <h2>Begin van een voorbeeld</h2>
+      <div class="row">
+        <select id="preset" aria-label="Voorbeeld"></select>
+        <button id="loadPreset">Laden</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Jouw toestellen</h2>
+      <div id="cards" class="cards"></div>
+      <div class="row add">
+        <select id="addDev" aria-label="Toestel toevoegen"></select>
+        <button id="addBtn" class="pri">Toevoegen</button>
+      </div>
+      <button id="newDev" class="ghost">+ Eigen toestel invoeren (of met AI opzoeken)</button>
+    </section>
+
+    <section>
+      <h2>Printer en indeling</h2>
+      <label>Printer <select id="printer"></select></label>
+      <div class="row" id="bedRow" hidden>
+        <label>Bed breedte <input type="number" id="bedW" min="100" max="600" step="1"></label>
+        <label>Bed diepte <input type="number" id="bedD" min="100" max="600" step="1"></label>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Indeling">
+        <button data-layout="compact" role="radio">Compact blok</button>
+        <button data-layout="row" role="radio">Op één rij</button>
+        <button data-layout="separate" role="radio">Losse modules</button>
+      </div>
+      <label class="inline">Kleur in de preview <input type="color" id="color" value="#ff6a1a"></label>
+      <details>
+        <summary>Algemene maten</summary>
+        <div class="grid2" id="globals"></div>
+      </details>
+    </section>
+
+    <section>
+      <h2>Downloaden</h2>
+      <div class="grid2">
+        <button id="dl3mf" class="pri">3MF (aanrader)</button>
+        <button id="dlStl">STL</button>
+        <button id="dlJson">Ontwerp bewaren</button>
+        <label class="btn">Ontwerp openen<input type="file" id="openJson" accept=".json,application/json" hidden></label>
+      </div>
+      <p class="hint" id="dlMsg" aria-live="polite"></p>
+    </section>
+
+    <section>
+      <details id="aiBox">
+        <summary>AI-instellingen (optioneel)</summary>
+        <p class="hint" id="aiStatus">AI is alleen nodig om onbekende toestellen op te zoeken. Al de rest werkt zonder.</p>
+        <label>Model voor nieuwe toestellen <select class="aimodel" id="aiModel"></select></label>
+        <label id="aiCustomBox" hidden>Eigen model-id <input type="text" id="aiCustom" placeholder="claude-…"></label>
+        <div id="aiKeyBox">
+          <label>Anthropic API-key <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-…"></label>
+
+          <p class="hint">De key blijft alleen in deze browser (localStorage). Gebruik dit enkel op je eigen toestel. Eén opzoeking kost een fractie van een cent.</p>
+        </div>
+      </details>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div id="view" class="view">
+      <div class="loading" id="loading">3D-motor laden…</div>
+      <div class="hud">
+        <div class="dims"><b id="dims">–</b> <span id="fit" class="badge"></span></div>
+        <ul id="warn" class="warn"></ul>
+      </div>
+      <div class="tools">
+        <button id="insert" class="pri">Erin schuiven ▶</button>
+        <button id="remove">Eruit</button>
+        <span class="sep"></span>
+        <button data-view="schuin">Schuin</button>
+        <button data-view="voor">Voor</button>
+        <button data-view="boven">Boven</button>
+        <button data-view="onder">Onder</button>
+        <label class="op">Doorzichtig <input type="range" id="opacity" min="0.15" max="1" step="0.05" value="1"></label>
+      </div>
+    </div>
+    <ul id="notes" class="notes"></ul>
+  </section>
+</main>
+
+<dialog id="devDlg">
+  <form method="dialog" id="devForm">
+    <h2>Eigen toestel</h2>
+    <p class="hint">Meet in <b>rustpositie</b>: gsm rechtop met scherm naar je toe; oplaaddoosje zoals het op tafel staat; horloge plat met wijzerplaat omhoog.</p>
+    <div class="grid2">
+      <label>Merk <input id="f-brand" maxlength="40"></label>
+      <label>Model <input id="f-model" maxlength="60" required></label>
+      <label>Soort <select id="f-cat"></select></label>
+      <label>Laadpoort <select id="f-ptype">
+        <option value="usb-c">USB-C</option><option value="micro-usb">micro-USB</option><option value="lightning">Lightning</option>
+        <option value="garmin">Garmin-clip</option><option value="puck">Magnetische puck</option><option value="none">Geen / niet laden</option></select></label>
+      <label>Breedte (mm) <input type="number" id="f-w" step="0.1" min="5" max="400" required></label>
+      <label>Hoogte (mm) <input type="number" id="f-h" step="0.1" min="5" max="400" required></label>
+      <label>Diepte (mm) <input type="number" id="f-d" step="0.1" min="2" max="400" required></label>
+    </div>
+    <h3 class="sub" id="f-picktitle">Waar zit de laadpoort? Klik op het toestel.</h3>
+    <div class="pickwrap"><div id="f-pick" class="pick"></div>
+      <div class="pickbar" data-pick="f">
+        <button type="button" data-v="schuin">Schuin</button><button type="button" data-v="voor">Voor</button>
+        <button type="button" data-v="achter">Achter</button><button type="button" data-v="onder">Onder</button>
+        <button type="button" data-v="links">Links</button><button type="button" data-v="rechts">Rechts</button></div></div>
+    <p class="portdesc" id="f-portdesc" aria-live="polite"></p>
+    <details><summary>Exacte waarden</summary>
+      <div class="grid2">
+        <label>Poort zit op <select id="f-face">
+          <option value="bottom">onderkant</option><option value="back">achterkant</option><option value="right">rechterzijde</option>
+          <option value="left">linkerzijde</option><option value="front">voorkant</option><option value="top">bovenkant</option><option value="none">nergens (bakje)</option></select></label>
+        <span></span>
+        <label>Verschuiving 1 (mm) <input type="number" id="f-a" step="0.5" value="0"></label>
+        <label>Verschuiving 2 (mm) <input type="number" id="f-b" step="0.5" value="0"></label>
+      </div>
+      <p class="hint">Vanaf het midden van dat vlak. Onder-/bovenkant: 1 = naar rechts, 2 = naar voren. Voor-/achterkant: 1 = naar rechts, 2 = omhoog. Zijkant: 1 = omhoog, 2 = naar voren.</p>
+    </details>
+    <fieldset id="f-chg">
+      <legend>Lader van het horloge</legend>
+      <div class="grid2">
+        <label>Soort <select id="f-ck"><option value="clip">Clip (bv. Garmin)</option><option value="puck">Ronde puck</option></select></label>
+        <label>Maat 1 (lengte / diameter) <input type="number" id="f-c1" step="0.5" value="26"></label>
+        <label>Maat 2 (breedte / dikte) <input type="number" id="f-c2" step="0.5" value="28"></label>
+      </div>
+    </fieldset>
+    <div class="row ai" id="f-airow">
+      <label>AI-model <select class="aimodel" id="f-model"></select></label>
+      <button type="button" id="f-ai">Maten opzoeken met AI</button>
+    </div>
+    <p class="hint" id="f-aimsg" aria-live="polite"></p>
+    <div class="row end">
+      <button type="button" id="f-copy" class="ghost">Kopieer als JSON</button>
+      <button value="cancel" formnovalidate>Annuleren</button>
+      <button id="f-save" value="save" class="pri">Opslaan en toevoegen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="portDlg">
+  <form method="dialog" id="portForm">
+    <h2 id="pd-title">Laadpoort aanduiden</h2>
+    <p class="hint" id="pd-hint">Draai het toestel en klik op de plek waar de laadpoort zit.</p>
+    <div class="pickwrap"><div id="pd-pick" class="pick"></div>
+      <div class="pickbar" data-pick="pd">
+        <button type="button" data-v="schuin">Schuin</button><button type="button" data-v="voor">Voor</button>
+        <button type="button" data-v="achter">Achter</button><button type="button" data-v="onder">Onder</button>
+        <button type="button" data-v="links">Links</button><button type="button" data-v="rechts">Rechts</button></div></div>
+    <p class="portdesc" id="pd-desc" aria-live="polite"></p>
+    <label id="pd-typebox">Soort aansluiting <select id="pd-type">
+      <option value="usb-c">USB-C</option><option value="micro-usb">micro-USB</option><option value="lightning">Lightning</option></select></label>
+    <div class="row end">
+      <button type="button" id="pd-reset" class="ghost">Standaard uit database</button>
+      <button value="cancel" formnovalidate>Annuleren</button>
+      <button value="save" class="pri">Opslaan</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="importmap">
+{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
+</script>
+<script src="vendor/fflate.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

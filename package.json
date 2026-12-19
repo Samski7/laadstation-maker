@@ -1,0 +1,19 @@
+{
+  "name": "laadstation-maker",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node tools/build-all.mjs",
+    "stl": "node tools/build-all.mjs --stl"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "manifold-3d": "^4.0.0",
+    "three": "^0.160.0"
+  },
+  "type": "module"
+}
